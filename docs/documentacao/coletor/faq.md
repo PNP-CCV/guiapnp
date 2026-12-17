@@ -390,8 +390,8 @@ Os webinars sobre o Coletor não foram gravados, e o conteúdo está no [Manual 
 | Campo | Preenchimento | Observação |
 | --- | --- | --- |
 | `estrutura` | Obrigatório | Código do campus. Código inexistente reprova o teste |
-| `area_tematica_cnpq` | Obrigatório | Código CNPq. Código inexistente gera só um aviso |
-| `subeixo_tecnologico` | Obrigatório | Código do subeixo. Código inexistente reprova o teste |
+| `area_tematica_cnpq` | Opcional | Código CNPq. Se informado, código inexistente gera só um aviso |
+| `subeixo_tecnologico` | Opcional | Código do subeixo. Se informado, código inexistente reprova o teste |
 | `parceria_institucional` | Obrigatório | Verdadeiro ou falso |
 | `populacao_vulneravel` | Obrigatório | Verdadeiro ou falso |
 | `instrumento_parceria` | Coluna opcional, mas cobrada por regra de qualidade | "Nenhum" quando não há parceria; Contrato, Convênio ou Acordo quando há |
@@ -407,7 +407,7 @@ Os webinars sobre o Coletor não foram gravados, e o conteúdo está no [Manual 
 - A ação precisa ter ocorrido em pelo menos um dia de 2025: início até 31/12 e término, se houver, a partir de 01/01.
 - O término não pode ser anterior ao início. Ação de um dia só é aceita; se o Coletor recusar, sincronize e extraia novamente.
 - Ação "Finalizado" ou "Cancelado" precisa ter uma data de término.
-- Uma pessoa não pode aparecer duas vezes na mesma ação, e o CPF deve ter 11 dígitos.
+- Uma pessoa atendida não pode aparecer duas vezes na mesma ação. Uma pessoa envolvida pode, desde que com categorias diferentes (um registro por vínculo). Nos dois casos, o CPF deve ter 11 dígitos.
 - Para pessoas envolvidas em ações de extensão, sejam alunos, docentes ou TAEs, é necessário informar a matrícula SISTEC para os alunos e a matrícula SIAPE para os servidores. ** O atributo matrícula é opcional apenas para os participantes externos. **
 
 Violar uma regra não resulta em perda da extração: o contrato fica em "Qualidade Reprovada" e o envio fica bloqueado até a correção.

@@ -11,7 +11,7 @@ toc: true
 
 > **Para quem é:** 🔌 integradores externos · 👔 gestores · 🛠️ desenvolvedores
 
-**Slug:** `acordos_parceria` · **Versão:** `1.0.1` · **Owner:** SETEC
+**Slug:** `acordos_parceria` · **Versão:** `1.0.2` · **Owner:** SETEC
 **Status:** `active` · **Spec:** `dataContractSpecification: "1.2.0"`
 **Área Temática:** Pesquisa e Inovação
 
@@ -109,6 +109,7 @@ Essas regras rodam uma vez, sobre o contrato inteiro, ao fim da extração ([val
 |---|---|---|---|
 | `1.0.0` | 2026-01-21 | Versão inicial documentada nesta data. | — |
 | `1.0.1` | 2026-11-06 | Descrições das regras `quality` reescritas para dizer o que cada uma confere; as consultas não mudaram. | não |
+| `1.0.2` | 2026-12-16 | Descrição do contrato corrigida: o foco é em projetos de pesquisa, não de extensão. Campos e regras não mudaram. | não |
 
 > ℹ️ **Uma linha só — e é esse o problema.** `info.version` está em `1.0.0` desde o início, mas `campus_origem_projeto` virou `estrutura` (formato `{id; nome}` → `{codigo}`) depois disso. Para quem já integrava é uma mudança **breaking**, e ela não bumpou a versão. Esta página foi corrigida em 2026-07-16 para reacompanhar o contrato.
 
@@ -119,11 +120,11 @@ dataContractSpecification: "1.2.0"
 id: "acordos_parceria"
 info:
   title: "Acordos de Parceria"
-  version: "1.0.1"
+  version: "1.0.2"
   status: "active"
   description: >
     Este contrato descreve os acordos e parcerias formais estabelecidos com instituições externas,
-    com foco em projetos de extensão. Inclui dados de vigência, contrapartidas e fundações intervenientes.
+    com foco em projetos de pesquisa. Inclui dados de vigência, contrapartidas e fundações intervenientes.
 
 servers:
   local:
