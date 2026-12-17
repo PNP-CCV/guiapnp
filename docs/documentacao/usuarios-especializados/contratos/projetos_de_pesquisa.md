@@ -193,7 +193,7 @@ O Coletor **confere esses valores contra os espelhos locais da PNP** antes de gr
 
 > ℹ️ **`externo` saiu do `categorias_validar` do `cpf`.** Ele estava listado, e como externo não consta de cadastro nenhum da instituição, a regra apontaria **todo participante externo** como CPF inexistente. Era o único dos três contratos de pessoas a incluí-lo.
 
-> ℹ️ **`area_tematica_cnpq` é o único `aviso` deste contrato — e a severidade do mesmo campo diverge entre contratos.** Aqui e em [Produção Intelectual]({{site.baseurl}}/documentacao/usuarios-especializados/contratos/producao_intelectual) ele é `aviso`; em [Ações de Extensão]({{site.baseurl}}/documentacao/usuarios-especializados/contratos/acoes_de_extensao), o mesmo `area_tematica_cnpq` apontando para o mesmo `recurso: areas_tematicas_cnpq` é `erro`. A divergência deixou de ser inócua: quando o modo `bloqueante` for ligado, o mesmo código de área reprovaria a extração de Ações de Extensão e passaria como aviso aqui. É uma decisão da PNP, no YAML — o Coletor honra o que cada contrato declara.
+> ℹ️ **`area_tematica_cnpq` é o único `aviso` deste contrato.** Um código inexistente aparece em **Ver resultados de teste**, mas não reprova o contrato nem barra o envio. A severidade é a mesma em [Ações de Extensão]({{site.baseurl}}/documentacao/usuarios-especializados/contratos/acoes_de_extensao) e em [Produção Intelectual]({{site.baseurl}}/documentacao/usuarios-especializados/contratos/producao_intelectual). Quem a define é a PNP, no YAML: o Coletor honra o que cada contrato declara.
 
 ## Histórico de versões
 

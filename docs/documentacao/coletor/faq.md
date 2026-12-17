@@ -390,8 +390,8 @@ Os webinars sobre o Coletor não foram gravados, e o conteúdo está no [Manual 
 | Campo | Preenchimento | Observação |
 | --- | --- | --- |
 | `estrutura` | Obrigatório | Código do campus. Código inexistente reprova o teste |
-| `area_tematica_cnpq` | Obrigatório | Código CNPq. Código inexistente gera só um aviso |
-| `subeixo_tecnologico` | Obrigatório | Código do subeixo. Código inexistente reprova o teste |
+| `area_tematica_cnpq` | Opcional | Código CNPq. Se informado, código inexistente gera só um aviso |
+| `subeixo_tecnologico` | Opcional | Código do subeixo. Se informado, código inexistente reprova o teste |
 | `parceria_institucional` | Obrigatório | Verdadeiro ou falso |
 | `populacao_vulneravel` | Obrigatório | Verdadeiro ou falso |
 | `instrumento_parceria` | Coluna opcional, mas cobrada por regra de qualidade | "Nenhum" quando não há parceria; Contrato, Convênio ou Acordo quando há |
