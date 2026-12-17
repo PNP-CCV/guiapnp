@@ -10,7 +10,7 @@ toc: true
 
 > **Para quem é:** 🔌 integradores externos · 👔 gestores · 🛠️ desenvolvedores
 
-**Slug:** `acoes_extensao` · **Versão:** `1.0.3` · **Owner:** SETEC
+**Slug:** `acoes_extensao` · **Versão:** `1.0.4` · **Owner:** SETEC
 
 **Status:** `Ativo` · **Spec:** `dataContractSpecification: "1.2.0"`
 
@@ -252,7 +252,7 @@ Além do schema, o modelo declara regras `quality` do tipo `sql`:
 
 | Regra | Espera |
 |---|---|
-| A mesma pessoa (`cpf`) não pode aparecer duas vezes na mesma ação | `mustBe: 0` |
+| A mesma pessoa (`cpf`) não pode aparecer duas vezes na mesma ação **com a mesma `categoria`**. Com categorias diferentes pode: um registro por vínculo, cada um com seu `id_envolvido` | `mustBe: 0` |
 | `cpf` deve conter 11 dígitos; `matricula` é exigida para `docente`/`TAE`/`estudante` e tem de vir vazia para `externo` | `mustBe: 0` |
 | `data_saida` e `data_ultima_situacao` têm de ser posteriores a `data_ingresso`; envolvido `Ativo` não pode ter `data_saida` e `Inativo` precisa ter | `mustBe: 0` |
 | A participação precisa ter estado ativa por pelo menos um dia no **ano de referência** — `data_ingresso` não pode ser posterior a 31/12 e `data_saida`, quando informada, não pode ser anterior a 01/01 | `mustBe: 0` |
@@ -332,6 +332,7 @@ Três consequências:
 | `1.0.1` | 2026-10-27 | `pessoas_envolvidas_acoes_extensao` passa a exigir participação ativa em pelo menos um dia do ano de referência (`data_ingresso` até 31/12 e `data_saida` vazia ou a partir de 01/01). | Sim — participações fora do ano de referência são reprovadas no teste de qualidade. |
 | `1.0.2` | 2026-11-06 | Descrições das regras `quality` reescritas para dizer exatamente o que cada uma confere. As regras não mudaram. | Não |
 | `1.0.3` | 2026-11-24 | `area_tematica_cnpq` e `subeixo_tecnologico` passam a ser opcionais; `subeixo_tecnologico` sai da regra de textos obrigatórios. Quando informados, continuam conferidos contra os espelhos da PNP. | Não — só flexibiliza. |
+| `1.0.4` | 2026-12-02 | `pessoas_envolvidas_acoes_extensao`: a duplicidade passa a ser por `cpf`, ação **e `categoria`** — o mesmo CPF pode aparecer na mesma ação com categorias diferentes. | Não — só flexibiliza. |
 
 > ℹ️ **Uma linha só — e é esse o problema.** `info.version` está em `1.0.0` desde o início, mas o contrato mudou depois: `campus_vinculado` virou `estrutura`, `municipios_atendidos` trocou de string para `array` de `bigint`, `area_tematica_cnpq`/`subeixo_tecnologico` perderam o nome e viraram `{codigo}`, e `projeto_extensao_sustentavel` foi acrescentado. Para quem já integrava, as três primeiras são **breaking** — e nenhuma bumpou a versão. A tabela tem uma linha porque o contrato nunca versionou essas mudanças, não porque elas não aconteceram. Esta página foi corrigida em 2026-07-16 para reacompanhar o contrato.
 
@@ -342,7 +343,7 @@ dataContractSpecification: "1.2.0"
 id: "acoes_extensao"
 info:
   title: "Ações de Extensão"
-  version: "1.0.3"
+  version: "1.0.4"
   status: "active"
   description: >
     Este contrato de dados descreve a estrutura das informações relativas às ações de extensão,
@@ -703,12 +704,12 @@ models:
       disabled: false
     quality:
       - type: sql
-        description: "Não pode haver participante duplicado na mesma ação."
+        description: "Não pode haver participante duplicado na mesma ação com a mesma categoria (o mesmo CPF pode aparecer com categorias diferentes, um registro por vínculo)."
         query: >
           SELECT COUNT(*) FROM (
-            SELECT cpf, id_acao_extensao
+            SELECT cpf, id_acao_extensao, categoria
             FROM pessoas_envolvidas_acoes_extensao
-            GROUP BY cpf, id_acao_extensao HAVING COUNT(*) > 1
+            GROUP BY cpf, id_acao_extensao, categoria HAVING COUNT(*) > 1
           ) duplicados
         mustBe: 0
       - type: sql
@@ -822,5 +823,4 @@ models:
             categorias_validar: ["estudante"]
             severidade: erro
     additionalFields: false
-
 ```

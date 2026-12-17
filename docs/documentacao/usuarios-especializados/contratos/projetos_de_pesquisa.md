@@ -11,7 +11,7 @@ toc: true
 
 > **Para quem é:** 🔌 integradores externos · 👔 gestores · 🛠️ desenvolvedores
 
-**Slug:** `projetos_de_pesquisa` · **Versão:** `2.0.2` · **Owner:** SETEC
+**Slug:** `projetos_de_pesquisa` · **Versão:** `2.0.3` · **Owner:** SETEC
 
 **Status:** `active` · **Spec:** `dataContractSpecification: "1.2.0"`
 
@@ -139,7 +139,7 @@ Além do schema, o modelo declara regras `quality` do tipo `sql`:
 
 | Regra | Espera |
 |---|---|
-| A mesma pessoa (`cpf`) não pode aparecer duas vezes no mesmo projeto | `mustBe: 0` |
+| A mesma pessoa (`cpf`) não pode aparecer duas vezes no mesmo projeto **com a mesma `categoria`**. Com categorias diferentes pode: um registro por vínculo, cada um com seu `id_envolvido` | `mustBe: 0` |
 | `cpf` deve conter 11 dígitos, `nome` não pode ser vazio, e `matricula` é exigida para `docente`/`TAE`/`estudante` e proibida para `externo` | `mustBe: 0` |
 | `data_saida` não pode anteceder `data_ingresso`; envolvido `Ativo` não pode ter `data_saida` e `Inativo` precisa ter | `mustBe: 0` |
 | A participação precisa ter estado ativa por pelo menos um dia no **ano de referência** — `data_ingresso` não pode ser posterior a 31/12 e `data_saida`, quando informada, não pode ser anterior a 01/01 | `mustBe: 0` |
@@ -203,6 +203,7 @@ O Coletor **confere esses valores contra os espelhos locais da PNP** antes de gr
 | `2.0.0` | 2026-09-01 | `orcamento_projeto` virou o par `contrapartida_financeira_institucional`/`contrapartida_financeira_externa`; `data_termino` e `matricula` deixaram de ser obrigatórias; regras `quality` acrescentadas. | **sim** |
 | `2.0.1` | 2026-10-27 | `pessoas_envolvidas_projeto_pesquisa` passa a exigir participação ativa em pelo menos um dia do ano de referência (`data_ingresso` até 31/12 e `data_saida` vazia ou a partir de 01/01). | Sim — participações fora do ano de referência são reprovadas no teste de qualidade. |
 | `2.0.2` | 2026-11-06 | Descrições das regras `quality` reescritas para dizer o que cada uma confere; as consultas não mudaram. | não |
+| `2.0.3` | 2026-12-02 | `pessoas_envolvidas_projeto_pesquisa`: a duplicidade passa a ser por `cpf`, projeto **e `categoria`** — o mesmo CPF pode aparecer no mesmo projeto com categorias diferentes. | não — só flexibiliza |
 
 > ℹ️ **Uma linha só — e é esse o problema.** `info.version` está em `1.0.0` desde o início, mas o contrato mudou depois: `campus_vinculado` virou `estrutura`, `produto_final` virou `produto`, `area_tematica_cnpq` passou a `{codigo}`, e `projeto_pesquisa_sustentavel` foi acrescentado. As três primeiras são **breaking** para quem já integrava, e nenhuma bumpou a versão. Esta página foi corrigida em 2026-07-16 para reacompanhar o contrato.
 
@@ -214,7 +215,7 @@ dataContractSpecification: "1.2.0"
 id: "projetos_de_pesquisa"
 info:
   title: "Projetos de Pesquisa"
-  version: "2.0.2"
+  version: "2.0.3"
   status: "active"
   description: >
     Este contrato descreve a estrutura de dados dos projetos de pesquisa conduzidos na instituição,
@@ -387,12 +388,12 @@ models:
       disabled: false
     quality:
       - type: sql
-        description: "Não pode haver pessoas envolvidas duplicadas no mesmo projeto."
+        description: "Não pode haver pessoas envolvidas duplicadas no mesmo projeto com a mesma categoria (o mesmo CPF pode aparecer com categorias diferentes, um registro por vínculo)."
         query: >
           SELECT COUNT(*) FROM (
-            SELECT cpf, id_projeto_pesquisa
+            SELECT cpf, id_projeto_pesquisa, categoria
             FROM pessoas_envolvidas_projeto_pesquisa
-            GROUP BY cpf, id_projeto_pesquisa HAVING COUNT(*) > 1
+            GROUP BY cpf, id_projeto_pesquisa, categoria HAVING COUNT(*) > 1
           ) duplicados
         mustBe: 0
       - type: sql
