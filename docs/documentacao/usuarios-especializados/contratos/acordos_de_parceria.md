@@ -11,7 +11,7 @@ toc: true
 
 > **Para quem é:** 🔌 integradores externos · 👔 gestores · 🛠️ desenvolvedores
 
-**Slug:** `acordos_parceria` · **Versão:** `1.0.2` · **Owner:** SETEC
+**Slug:** `acordos_parceria` · **Versão:** `1.0.3` · **Owner:** SETEC
 **Status:** `active` · **Spec:** `dataContractSpecification: "1.2.0"`
 **Área Temática:** Pesquisa e Inovação
 
@@ -65,9 +65,14 @@ Além do schema (colunas obrigatórias, tipos e rejeição de colunas extras via
 
 | Regra | Espera |
 |---|---|
-| `numero_acordo` deve ser único, e ele, `instituicao_parceira`, `descricao_objeto` e `estrutura` não podem ser texto vazio | `mustBe: 0` |
+| `numero_acordo` não pode ser texto vazio | `mustBe: 0` |
+| `numero_acordo` não pode se repetir | `mustBe: 0` |
+| `instituicao_parceira` não pode ser texto vazio | `mustBe: 0` |
+| `descricao_objeto` não pode ser texto vazio | `mustBe: 0` |
+| `estrutura` não pode ser texto vazio | `mustBe: 0` |
 | `data_fim_vigencia` não pode anteceder `data_inicio_vigencia`, e `data_formalizacao` não pode ser posterior ao fim da vigência | `mustBe: 0` |
-| As contrapartidas financeiras (`contrapartida_financeira_institucional` e `contrapartida_financeira_externa`) não podem ser negativas | `mustBe: 0` |
+| `contrapartida_financeira_institucional` não pode ser negativa | `mustBe: 0` |
+| `contrapartida_financeira_externa` não pode ser negativa | `mustBe: 0` |
 | `data_formalizacao` não pode ser posterior ao fim do ano de referência (`#ANO_REFERENCIA#-12-31`) — acordo formalizado depois dele fica para o próximo ciclo | `mustBe: 0` |
 
 Essas regras rodam uma vez, sobre o contrato inteiro, ao fim da extração ([validação e qualidade]({{site.baseurl}}/documentacao/usuarios-especializados/contratos/validacao_e_qualidade)) — uma violação **não** reprova a extração (o Parquet fica gravado normalmente); ela deixa o contrato em "Qualidade Reprovada" e bloqueia o envio até a linha ser corrigida na origem.
@@ -110,6 +115,7 @@ Essas regras rodam uma vez, sobre o contrato inteiro, ao fim da extração ([val
 | `1.0.0` | 2026-01-21 | Versão inicial documentada nesta data. | — |
 | `1.0.1` | 2026-11-06 | Descrições das regras `quality` reescritas para dizer o que cada uma confere; as consultas não mudaram. | não |
 | `1.0.2` | 2026-12-16 | Descrição do contrato corrigida: o foco é em projetos de pesquisa, não de extensão. Campos e regras não mudaram. | não |
+| `1.0.3` | 2026-12-23 | Regras `quality` que juntavam várias conferências foram divididas em uma por conferência, com mensagem própria; o que reprova não mudou. | não |
 
 > ℹ️ **Uma linha só — e é esse o problema.** `info.version` está em `1.0.0` desde o início, mas `campus_origem_projeto` virou `estrutura` (formato `{id; nome}` → `{codigo}`) depois disso. Para quem já integrava é uma mudança **breaking**, e ela não bumpou a versão. Esta página foi corrigida em 2026-07-16 para reacompanhar o contrato.
 
@@ -120,7 +126,7 @@ dataContractSpecification: "1.2.0"
 id: "acordos_parceria"
 info:
   title: "Acordos de Parceria"
-  version: "1.0.2"
+  version: "1.0.3"
   status: "active"
   description: >
     Este contrato descreve os acordos e parcerias formais estabelecidos com instituições externas,
@@ -143,18 +149,37 @@ models:
       disabled: false
     quality:
       - type: sql
-        description: "Número do acordo deve ser único e textos obrigatórios não podem ser vazios."
+        description: "Todo acordo de parceria deve informar o número do acordo."
+        query: >
+          SELECT COUNT(*) FROM acordos_parceria
+          WHERE NULLIF(TRIM(numero_acordo), '') IS NULL
+        mustBe: 0
+      - type: sql
+        description: "O número do acordo não pode se repetir: cada acordo deve aparecer uma única vez."
         query: >
           SELECT COUNT(*) FROM (
-            SELECT id_acordo FROM acordos_parceria
-            WHERE NULLIF(TRIM(numero_acordo), '') IS NULL
-               OR NULLIF(TRIM(instituicao_parceira), '') IS NULL
-               OR NULLIF(TRIM(descricao_objeto), '') IS NULL
-               OR NULLIF(TRIM(estrutura), '') IS NULL
-            UNION ALL
-            SELECT MIN(id_acordo) FROM acordos_parceria
+            SELECT numero_acordo FROM acordos_parceria
+            WHERE NULLIF(TRIM(numero_acordo), '') IS NOT NULL
             GROUP BY numero_acordo HAVING COUNT(*) > 1
-          ) violacoes
+          ) duplicados
+        mustBe: 0
+      - type: sql
+        description: "Todo acordo de parceria deve informar o nome da instituição parceira."
+        query: >
+          SELECT COUNT(*) FROM acordos_parceria
+          WHERE NULLIF(TRIM(instituicao_parceira), '') IS NULL
+        mustBe: 0
+      - type: sql
+        description: "Todo acordo de parceria deve informar o objeto do acordo."
+        query: >
+          SELECT COUNT(*) FROM acordos_parceria
+          WHERE NULLIF(TRIM(descricao_objeto), '') IS NULL
+        mustBe: 0
+      - type: sql
+        description: "Todo acordo de parceria deve informar o código da estrutura."
+        query: >
+          SELECT COUNT(*) FROM acordos_parceria
+          WHERE NULLIF(TRIM(estrutura), '') IS NULL
         mustBe: 0
       - type: sql
         description: "A data de fim da vigência não pode ser anterior à data de início da vigência, e a data de formalização não pode ser posterior à data de fim da vigência."
@@ -164,11 +189,16 @@ models:
              OR data_formalizacao > data_fim_vigencia
         mustBe: 0
       - type: sql
-        description: "Contrapartidas financeiras não podem ser negativas."
+        description: "A contrapartida financeira institucional não pode ser negativa."
+        query: >
+          SELECT COUNT(*) FROM acordos_parceria
+          WHERE contrapartida_financeira_institucional < 0
+        mustBe: 0
+      - type: sql
+        description: "A contrapartida financeira externa não pode ser negativa."
         query: >
           SELECT COUNT(*) FROM acordos_parceria
           WHERE contrapartida_financeira_externa < 0
-             OR contrapartida_financeira_institucional < 0
         mustBe: 0
       - type: sql
         description: "Acordos formalizados depois do ano de referência não entram neste ciclo."

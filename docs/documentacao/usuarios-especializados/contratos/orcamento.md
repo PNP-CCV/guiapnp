@@ -11,7 +11,7 @@ toc: true
 
 > **Para quem é:** 🔌 integradores externos · 👔 gestores · 🛠️ desenvolvedores
 
-**Slug:** `orcamento` · **Versão:** `1.0.5` · **Owner:** SETEC
+**Slug:** `orcamento` · **Versão:** `1.0.6` · **Owner:** SETEC
 **Status:** `active` · **Spec:** `dataContractSpecification: "1.2.0"`
 **Área Temática:** Orçamento
 
@@ -134,8 +134,14 @@ Além do schema (campos obrigatórios, tipos, `enum` e rejeição de colunas ext
 
 | Regra | Espera |
 |---|---|
-| `orgao_superior_cod`, `uo_cod`, `acao_cod`, `ptres`, `ugr_cod` e `estrutura` não podem ser texto vazio | `mustBe: 0` |
-| `liquidado_valor` e `rp_pago_valor` não podem ser negativos | `mustBe: 0` |
+| `orgao_superior_cod` não pode ser texto vazio | `mustBe: 0` |
+| `uo_cod` não pode ser texto vazio | `mustBe: 0` |
+| `acao_cod` não pode ser texto vazio | `mustBe: 0` |
+| `ptres` não pode ser texto vazio | `mustBe: 0` |
+| `ugr_cod` não pode ser texto vazio | `mustBe: 0` |
+| `estrutura` não pode ser texto vazio | `mustBe: 0` |
+| `liquidado_valor` não pode ser negativo | `mustBe: 0` |
+| `rp_pago_valor` não pode ser negativo | `mustBe: 0` |
 | `ano` tem de ser o **ano de referência** da coleta | `mustBe: 0` |
 | `uo_cod` tem de ser o **código da instituição** na PNP | `mustBe: 0` |
 
@@ -195,6 +201,7 @@ Além do schema (campos obrigatórios, tipos, `enum` e rejeição de colunas ext
 | `1.0.3` | 2026-10-27 | Regra `quality` nova: `uo_cod` tem de ser o código da instituição (`#CODIGO_INSTITUICAO#`). | Sim — linhas com UO de outra instituição reprovam o teste de qualidade. |
 | `1.0.4` | 2026-11-06 | Regra de emenda afrouxada: em vez de exigir tipo e número/ano conforme `origem_despesa`, passa a conferir só o formato `número/ano` de `emenda_impositiva_numero_ano`, quando preenchido. | não (afrouxa) |
 | `1.0.5` | 2026-11-09 | Regra de emenda retirada: `emenda_impositiva_tipo` e `emenda_impositiva_numero_ano` ficam sem regra `quality`, valendo só o schema (opcionais, `string`). | não (afrouxa) |
+| `1.0.6` | 2026-12-23 | Regras `quality` que juntavam várias conferências foram divididas em uma por conferência, com mensagem própria; o que reprova não mudou. | não |
 
 ## Contrato de Dados - Formato YAML
 
@@ -204,7 +211,7 @@ dataContractSpecification: "1.2.0"
 id: "orcamento"
 info:
   title: "Orçamento"
-  version: "1.0.5"
+  version: "1.0.6"
   status: "active"
   description: >
     Este contrato descreve a estrutura de dados do indicador institucional de orçamento,
@@ -227,21 +234,52 @@ models:
       disabled: false
     quality:
       - type: sql
-        description: "Códigos obrigatórios não podem ser vazios."
+        description: "Campo obrigatório: informe o código do Órgão Superior."
         query: >
           SELECT COUNT(*) FROM dados_orcamentarios
           WHERE NULLIF(TRIM(orgao_superior_cod), '') IS NULL
-             OR NULLIF(TRIM(uo_cod), '') IS NULL
-             OR NULLIF(TRIM(acao_cod), '') IS NULL
-             OR NULLIF(TRIM(ptres), '') IS NULL
-             OR NULLIF(TRIM(ugr_cod), '') IS NULL
-             OR NULLIF(TRIM(estrutura), '') IS NULL
         mustBe: 0
       - type: sql
-        description: "Valores financeiros não podem ser negativos."
+        description: "Campo obrigatório: informe o código da UO."
         query: >
           SELECT COUNT(*) FROM dados_orcamentarios
-          WHERE liquidado_valor < 0 OR rp_pago_valor < 0
+          WHERE NULLIF(TRIM(uo_cod), '') IS NULL
+        mustBe: 0
+      - type: sql
+        description: "Campo obrigatório: informe o código da Ação."
+        query: >
+          SELECT COUNT(*) FROM dados_orcamentarios
+          WHERE NULLIF(TRIM(acao_cod), '') IS NULL
+        mustBe: 0
+      - type: sql
+        description: "Campo obrigatório: informe o PTRES."
+        query: >
+          SELECT COUNT(*) FROM dados_orcamentarios
+          WHERE NULLIF(TRIM(ptres), '') IS NULL
+        mustBe: 0
+      - type: sql
+        description: "Campo obrigatório: informe o código da UGR."
+        query: >
+          SELECT COUNT(*) FROM dados_orcamentarios
+          WHERE NULLIF(TRIM(ugr_cod), '') IS NULL
+        mustBe: 0
+      - type: sql
+        description: "Campo obrigatório: informe o código da estrutura."
+        query: >
+          SELECT COUNT(*) FROM dados_orcamentarios
+          WHERE NULLIF(TRIM(estrutura), '') IS NULL
+        mustBe: 0
+      - type: sql
+        description: "O valor liquidado não pode ser negativo."
+        query: >
+          SELECT COUNT(*) FROM dados_orcamentarios
+          WHERE liquidado_valor < 0
+        mustBe: 0
+      - type: sql
+        description: "O valor de RP pago não pode ser negativo."
+        query: >
+          SELECT COUNT(*) FROM dados_orcamentarios
+          WHERE rp_pago_valor < 0
         mustBe: 0
       - type: sql
         description: "O ano deve ser o ano de referência."

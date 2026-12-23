@@ -11,7 +11,7 @@ toc: true
 
 > **Para quem é:** 🔌 integradores externos · 👔 gestores · 🛠️ desenvolvedores
 
-**Slug:** `desenvolvimento_institucional` · **Versão:** `2.0.2` · **Owner:** SETEC
+**Slug:** `desenvolvimento_institucional` · **Versão:** `2.0.3` · **Owner:** SETEC
 
 **Status:** `active` · **Spec:** `dataContractSpecification: "1.2.0"`
 
@@ -94,7 +94,9 @@ Além do schema (colunas obrigatórias, tipos, `enum` e rejeição de colunas ex
 
 | Regra | Espera |
 |---|---|
-| `titulo_projeto`, `estrutura` e `nome_coordenador` não podem ser texto vazio | `mustBe: 0` |
+| `titulo_projeto` não pode ser texto vazio | `mustBe: 0` |
+| `estrutura` não pode ser texto vazio | `mustBe: 0` |
+| `nome_coordenador` não pode ser texto vazio | `mustBe: 0` |
 | `data_termino` não pode anteceder `data_inicio`, e projeto `Finalizado`/`Cancelado` precisa de `data_termino` | `mustBe: 0` |
 | O projeto precisa ter estado ativo por pelo menos um dia no **ano de referência** — `data_inicio` não pode ser posterior a 31/12 e `data_termino`, quando informada, não pode ser anterior a 01/01 | `mustBe: 0` |
 | `natureza_projeto_gestao_sustentabilidade` tem de vir preenchida quando `projeto_gestao_sustentabilidade` é `true`, vazia quando é `false`, e sem valores repetidos | `mustBe: 0` |
@@ -102,7 +104,7 @@ Além do schema (colunas obrigatórias, tipos, `enum` e rejeição de colunas ex
 
 > ℹ️ **Ano de referência.** A regra de vigência usa o token `#ANO_REFERENCIA#`, substituído pelo Coletor antes de o contrato chegar ao motor: é o **ano-base** da coleta, `ciclo.ano - 1` (o ciclo de 2026 coleta o que aconteceu em 2025). Contrato que usa o token sem ciclo de coleta associado falha com erro explícito, em vez de mandar SQL quebrado ao motor.
 
-> ℹ️ **A sustentabilidade agora se concilia sozinha.** A marcação (`projeto_gestao_sustentabilidade`) e a lista de naturezas passaram a ser cobradas uma pela outra na terceira regra — a combinação incoerente que antes passava batido hoje reprova o teste do contrato.
+> ℹ️ **A sustentabilidade agora se concilia sozinha.** A marcação (`projeto_gestao_sustentabilidade`) e a lista de naturezas passaram a ser cobradas uma pela outra na regra de `natureza_projeto_gestao_sustentabilidade` — a combinação incoerente que antes passava batido hoje reprova o teste do contrato.
 
 ### Exemplo válido
 
@@ -145,6 +147,7 @@ Além do schema (colunas obrigatórias, tipos, `enum` e rejeição de colunas ex
 | `2.0.0` | 2026-09-01 | `natureza_projeto` + `projeto_gestao_di_sustentavel` viraram `projeto_gestao_sustentabilidade` + `natureza_projeto_gestao_sustentabilidade` (array); `fomento_tipo` removido; `orcamento_projeto` virou o par `contrapartida_financeira_institucional`/`contrapartida_financeira_externa`; `data_termino` deixou de ser obrigatória. | **sim** |
 | `2.0.1` | 2026-10-29 | Nova regra de qualidade: o projeto precisa ter estado ativo por pelo menos um dia no ano de referência (`#ANO_REFERENCIA#`); novo valor `Mapeamento de projetos e ações institucionais de sustentabilidade no âmbito da instituição` no `enum` de `natureza_projeto_gestao_sustentabilidade`. | não (só acrescenta valor ao `enum`), mas reprova projetos fora do ano-base |
 | `2.0.2` | 2026-11-06 | Descrições das regras `quality` reescritas para dizer o que cada uma confere; as consultas não mudaram. | não |
+| `2.0.3` | 2026-12-23 | Regras `quality` que juntavam várias conferências foram divididas em uma por conferência, com mensagem própria; o que reprova não mudou. | não |
 
 ## Contrato de Dados - Formato YAML
 
@@ -154,7 +157,7 @@ dataContractSpecification: "1.2.0"
 id: "desenvolvimento_institucional"
 info:
   title: "Desenvolvimento Institucional"
-  version: "2.0.2"
+  version: "2.0.3"
   status: "active"
   description: >
     Este contrato descreve a estrutura de dados dos projetos de gestão e desenvolvimento
@@ -178,12 +181,22 @@ models:
       disabled: false
     quality:
       - type: sql
-        description: "Textos obrigatórios não podem ser vazios."
+        description: "Todo projeto deve informar o título."
         query: >
           SELECT COUNT(*) FROM projetos_gestao_di
           WHERE NULLIF(TRIM(titulo_projeto), '') IS NULL
-             OR NULLIF(TRIM(estrutura), '') IS NULL
-             OR NULLIF(TRIM(nome_coordenador), '') IS NULL
+        mustBe: 0
+      - type: sql
+        description: "Todo projeto deve informar o código da estrutura."
+        query: >
+          SELECT COUNT(*) FROM projetos_gestao_di
+          WHERE NULLIF(TRIM(estrutura), '') IS NULL
+        mustBe: 0
+      - type: sql
+        description: "Todo projeto deve informar o nome do coordenador."
+        query: >
+          SELECT COUNT(*) FROM projetos_gestao_di
+          WHERE NULLIF(TRIM(nome_coordenador), '') IS NULL
         mustBe: 0
       - type: sql
         description: "A data de término não pode ser anterior à de início, e projetos Finalizados ou Cancelados devem ter data de término."

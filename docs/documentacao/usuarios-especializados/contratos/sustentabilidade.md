@@ -10,7 +10,7 @@ toc: true
 
 > **Para quem é:** 🔌 integradores externos · 👔 gestores · 🛠️ desenvolvedores
 
-**Slug:** `sustentabilidade` · **Versão:** `1.0.1` · **Owner:** SETEC
+**Slug:** `sustentabilidade` · **Versão:** `1.0.2` · **Owner:** SETEC
 **Status:** `active` · **Spec:** `dataContractSpecification: "1.2.0"`
 **Área Temática:** Sustentabilidade
 
@@ -83,7 +83,7 @@ Além do schema, o modelo declara regras `quality` do tipo `sql`:
 | Payload (resumido) | Erro |
 |---|---|
 | `{"estrutura": "12", "agua_consumo": 18420.5}` (sem `id_agua_energia`) | `Required field 'id_agua_energia' is missing` |
-| `{..., "agua_consumo": -1.0}` (consumo negativo) | `Consumos e produção de energia não podem ser negativos.: Actual custom_sql(agua_energia) was 1, expected = 0` |
+| `{..., "agua_consumo": -1.0}` (consumo negativo) | `Consumo de água, consumo de energia elétrica e produção de energia renovável não podem ser negativos.: Actual custom_sql(agua_energia) was 1, expected = 0` |
 | `{..., "agua_consumo": "18420,5"}` (decimal com vírgula, `double` espera número) | `Type mismatch on 'agua_consumo': expected double, got string '18420,5'` |
 | `{..., "gas_consumo": 120.0}` (coluna não declarada) | `Field 'gas_consumo' not in schema (additionalFields: false)` |
 
@@ -146,7 +146,7 @@ Além do schema, o modelo declara regras `quality` do tipo `sql`:
 
 | Regra | Espera |
 |---|---|
-| `instancia_governanca` e `canais_divulgacao` precisam de ao menos um item, e sem valores repetidos | `mustBe: 0` |
+| `instancia_governanca` e `canais_divulgacao` precisam de ao menos um item, e sem valores repetidos — se a estrutura não tiver nenhum, informe `NEN` | `mustBe: 0` |
 | `instancia_governanca` com `NEN` (nenhuma) não pode ter outros itens | `mustBe: 0` |
 | `canais_divulgacao` com `NEN` (nenhum) não pode ter outros itens | `mustBe: 0` |
 | `estrutura` não pode ser texto vazio | `mustBe: 0` |
@@ -171,7 +171,7 @@ Além do schema, o modelo declara regras `quality` do tipo `sql`:
 | Payload (resumido) | Erro |
 |---|---|
 | `{"estrutura": "12", "instancia_governanca": ["COM"]}` (sem `id_governanca_gestao_sustentabilidade`) | `Required field 'id_governanca_gestao_sustentabilidade' is missing` |
-| `{..., "canais_divulgacao": []}` (array vazio) | `Arrays de governança e divulgação devem possuir ao menos um item e não podem conter valores duplicados.: Actual custom_sql(governanca_gestao_sustentabilidade) was 1, expected = 0` |
+| `{..., "canais_divulgacao": []}` (array vazio) | `Instâncias de governança e canais de divulgação devem ter ao menos um item cada, sem repetição. Se a estrutura não tiver nenhum, informe NEN.: Actual custom_sql(governanca_gestao_sustentabilidade) was 1, expected = 0` |
 | `{..., "instancia_governanca": ["COMISSAO"]}` (item fora do `enum`) | `Value 'COMISSAO' for field 'instancia_governanca' not in enum [COO, DEP, DIR, PRO, COM, NUC, GT, CAM, CON, CMT, OUT, NEN]` |
 | `{..., "instancia_governanca": "COM"}` (`string` em vez de `array`) | `Type mismatch on 'instancia_governanca': expected array, got string` |
 | `{..., "canais_divulgacao": ["PI", "PODCAST"]}` (item fora do `enum`) | `Value 'PODCAST' for field 'canais_divulgacao' not in enum [PI, RS, ER, MD, NEN]` |
@@ -231,7 +231,7 @@ Além do schema, o modelo declara regras `quality` do tipo `sql`:
 | Payload (resumido) | Erro |
 |---|---|
 | `{"estrutura": "12", "compras_geral": 312}` (sem `id_compras_contratacoes`) | `Required field 'id_compras_contratacoes' is missing` |
-| `{..., "compras_sustentaveis": 90, "compras_geral": 12}` (subconjunto maior que o total) | `Quantidades sustentáveis não podem superar os respectivos totais.: Actual custom_sql(compras_contratacoes) was 1, expected = 0` |
+| `{..., "compras_sustentaveis": 90, "compras_geral": 12}` (subconjunto maior que o total) | `O número de compras com critério de sustentabilidade não pode ser maior que o total de compras, e o de contratações com critério de sustentabilidade não pode ser maior que o total de contratações.: Actual custom_sql(compras_contratacoes) was 1, expected = 0` |
 | `{..., "compras_geral": 312.5}` (`integer` não aceita decimal) | `Type mismatch on 'compras_geral': expected integer, got double` |
 | `{..., "normativo_compras_sustentaveis": 1}` (`boolean` espera `true`/`false`) | `Type mismatch on 'normativo_compras_sustentaveis': expected boolean, got integer` |
 | `{..., "valor_compras": 480000.0}` (coluna não declarada) | `Field 'valor_compras' not in schema (additionalFields: false)` |
@@ -246,6 +246,7 @@ Os três modelos declaram, no campo `estrutura`, um bloco `referencia_pnp: {recu
 |---|---|---|---|
 | `1.0.0` | 2026-07-16 | Versão inicial documentada nesta data. | — |
 | `1.0.1` | 2026-10-29 | Adicionado o código `NEN` (nenhuma/nenhum) a `instancia_governanca` e `canais_divulgacao`, com regras que impedem combiná-lo com outros códigos. | Não — só acrescenta um valor aceito; as novas regras incidem apenas sobre registros que usem `NEN`. |
+| `1.0.2` | 2026-12-23 | Mensagens das regras `quality` reescritas para dizer o que cada uma confere; as consultas não mudaram. | Não |
 
 ## Contrato de Dados - Formato YAML
 
@@ -254,7 +255,7 @@ dataContractSpecification: "1.2.0"
 id: "sustentabilidade"
 info:
   title: "Sustentabilidade"
-  version: "1.0.1"
+  version: "1.0.2"
   status: "active"
   description: >
     Este contrato descreve a estrutura de dados dos indicadores institucionais de sustentabilidade,
@@ -278,13 +279,13 @@ models:
       disabled: false
     quality:
       - type: sql
-        description: "Consumos e produção de energia não podem ser negativos."
+        description: "Consumo de água, consumo de energia elétrica e produção de energia renovável não podem ser negativos."
         query: >
           SELECT COUNT(*) FROM agua_energia
           WHERE agua_consumo < 0 OR energia_consumo < 0 OR prod_energia_renovavel < 0
         mustBe: 0
       - type: sql
-        description: "A estrutura deve ser preenchida com um valor não vazio."
+        description: "Todo registro de água e energia deve informar o código da estrutura."
         query: >
           SELECT COUNT(*) FROM agua_energia
           WHERE NULLIF(TRIM(estrutura), '') IS NULL
@@ -346,7 +347,7 @@ models:
       disabled: false
     quality:
       - type: sql
-        description: "Arrays de governança e divulgação devem possuir ao menos um item e não podem conter valores duplicados."
+        description: "Instâncias de governança e canais de divulgação devem ter ao menos um item cada, sem repetição. Se a estrutura não tiver nenhum, informe NEN."
         query: >
           SELECT COUNT(*) FROM governanca_gestao_sustentabilidade
           WHERE len(coalesce(instancia_governanca, [])) = 0
@@ -369,7 +370,7 @@ models:
             AND len(canais_divulgacao) > 1
         mustBe: 0
       - type: sql
-        description: "A estrutura deve ser preenchida com um valor não vazio."
+        description: "Todo registro de governança e gestão da sustentabilidade deve informar o código da estrutura."
         query: >
           SELECT COUNT(*) FROM governanca_gestao_sustentabilidade
           WHERE NULLIF(TRIM(estrutura), '') IS NULL
@@ -470,21 +471,21 @@ models:
       disabled: false
     quality:
       - type: sql
-        description: "Quantidades de compras e contratações não podem ser negativas."
+        description: "Números de compras e de contratações, tanto os totais quanto os que usam critério de sustentabilidade, não podem ser negativos."
         query: >
           SELECT COUNT(*) FROM compras_contratacoes
           WHERE compras_sustentaveis < 0 OR contratacoes_sustentaveis < 0
              OR compras_geral < 0 OR contratacoes_geral < 0
         mustBe: 0
       - type: sql
-        description: "Quantidades sustentáveis não podem superar os respectivos totais."
+        description: "O número de compras com critério de sustentabilidade não pode ser maior que o total de compras, e o de contratações com critério de sustentabilidade não pode ser maior que o total de contratações."
         query: >
           SELECT COUNT(*) FROM compras_contratacoes
           WHERE compras_sustentaveis > compras_geral
              OR contratacoes_sustentaveis > contratacoes_geral
         mustBe: 0
       - type: sql
-        description: "A estrutura deve ser preenchida com um valor não vazio."
+        description: "Todo registro de compras e contratações deve informar o código da estrutura."
         query: >
           SELECT COUNT(*) FROM compras_contratacoes
           WHERE NULLIF(TRIM(estrutura), '') IS NULL
