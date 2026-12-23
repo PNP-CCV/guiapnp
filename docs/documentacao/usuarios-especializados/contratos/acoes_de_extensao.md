@@ -10,7 +10,7 @@ toc: true
 
 > **Para quem é:** 🔌 integradores externos · 👔 gestores · 🛠️ desenvolvedores
 
-**Slug:** `acoes_extensao` · **Versão:** `1.0.4` · **Owner:** SETEC
+**Slug:** `acoes_extensao` · **Versão:** `1.0.5` · **Owner:** SETEC
 
 **Status:** `Ativo` · **Spec:** `dataContractSpecification: "1.2.0"`
 
@@ -118,12 +118,15 @@ Além do schema (colunas obrigatórias, tipos e rejeição de colunas extras via
 
 | Regra | Espera |
 |---|---|
-| `titulo_acao`, `estrutura` não podem ser texto vazio | `mustBe: 0` |
+| `titulo_acao` não pode ser texto vazio | `mustBe: 0` |
+| `estrutura` não pode ser texto vazio | `mustBe: 0` |
 | `programa`, quando informado, tem de ser maior que zero (nulo continua aceito) | `mustBe: 0` |
 | `data_termino` não pode ser anterior a `data_inicio` (ação de um dia só é aceita), e ação `Finalizado`/`Cancelado` precisa de `data_termino` | `mustBe: 0` |
 | `instrumento_parceria` tem de ser `Nenhum` quando não há parceria, e diferente de `Nenhum` quando há | `mustBe: 0` |
 | `projeto_extensao_sustentavel` só pode ser `true` quando `tipo = Projeto`; `tipo_vulnerabilidade` tem de vir preenchido quando `populacao_vulneravel` é `true` e vazio quando é `false` | `mustBe: 0` |
-| As contrapartidas não podem ser negativas, e contrapartida externa maior que zero exige `entidade_financiadora` preenchida | `mustBe: 0` |
+| `contrapartida_financeira_institucional` não pode ser negativa | `mustBe: 0` |
+| `contrapartida_financeira_externa` não pode ser negativa | `mustBe: 0` |
+| `contrapartida_financeira_externa` maior que zero exige `entidade_financiadora` preenchida | `mustBe: 0` |
 | A ação precisa ter sido executada por pelo menos um dia no **ano de referência** — `data_inicio` não pode ser posterior a 31/12 e `data_termino`, quando informada, não pode ser anterior a 01/01 | `mustBe: 0` |
 
 > ℹ️ **Ano de referência.** As duas últimas consultas usam o token `#ANO_REFERENCIA#`, substituído pelo Coletor antes de o contrato chegar ao motor: é o **ano-base** da coleta, `ciclo.ano - 1` (o ciclo de 2026 coleta o que aconteceu em 2025). Contrato que usa o token sem ciclo de coleta associado falha com erro explícito, em vez de mandar SQL quebrado ao motor.
@@ -168,8 +171,8 @@ Essas regras rodam uma vez, sobre o contrato inteiro, ao fim da extração ([val
 | `{..., "tipo": "Workshop"}` (valor fora do `enum`) | `Value 'Workshop' for field 'tipo' not in enum [Projeto, Curso, Evento, Prestação de serviços]` |
 | `{..., "data_inicio": "01/03/2025"}` (formato errado, `date` espera ISO 8601) | `Type mismatch on 'data_inicio': expected date, got string '01/03/2025'` |
 | `{..., "observacoes": "qualquer coisa"}` (coluna não declarada) | `Field 'observacoes' not in schema (additionalFields: false)` |
-| `{..., "populacao_vulneravel": true, "tipo_vulnerabilidade": []}` (vulnerabilidade sem tipo) | `Sustentabilidade e vulnerabilidade devem respeitar seus campos condicionantes.: Actual custom_sql(acoes_extensao) was 1, expected = 0` |
-| `{..., "parceria_institucional": false, "instrumento_parceria": "Acordo"}` (instrumento sem parceria) | `O instrumento deve ser coerente com a existência de parceria.: Actual custom_sql(acoes_extensao) was 1, expected = 0` |
+| `{..., "populacao_vulneravel": true, "tipo_vulnerabilidade": []}` (vulnerabilidade sem tipo) | `Só ações do tipo Projeto podem ser marcadas como projeto de extensão sustentável; ação com população vulnerável deve informar ao menos um tipo de vulnerabilidade, e ação sem população vulnerável não pode informar nenhum.: Actual custom_sql(acoes_extensao) was 1, expected = 0` |
+| `{..., "parceria_institucional": false, "instrumento_parceria": "Acordo"}` (instrumento sem parceria) | `Ações com parceria institucional devem informar um instrumento de parceria diferente de 'Nenhum', e ações sem parceria institucional devem usar 'Nenhum'.: Actual custom_sql(acoes_extensao) was 1, expected = 0` |
 
 ## Modelo `pessoas_atendidas_acoes_extensao`
 
@@ -197,7 +200,8 @@ Além do schema, o modelo declara regras `quality` do tipo `sql`:
 | Regra | Espera |
 |---|---|
 | A mesma pessoa (`cpf`) não pode aparecer duas vezes na mesma ação | `mustBe: 0` |
-| `cpf` deve conter 11 dígitos e `nome` não pode ser texto vazio | `mustBe: 0` |
+| `cpf` deve conter 11 dígitos, sem pontos nem traço | `mustBe: 0` |
+| `nome` não pode ser texto vazio | `mustBe: 0` |
 | Não pode existir pessoa atendida sem a ação correspondente em `acoes_extensao` | `mustBe: 0` |
 
 > A última regra faz `JOIN` com `acoes_extensao`. Quando esse modelo fica fora do teste (opcional sem configuração, ou `meta.disabled`), a regra é descartada em vez de reprovar o contrato por tabela ausente.
@@ -253,7 +257,9 @@ Além do schema, o modelo declara regras `quality` do tipo `sql`:
 | Regra | Espera |
 |---|---|
 | A mesma pessoa (`cpf`) não pode aparecer duas vezes na mesma ação **com a mesma `categoria`**. Com categorias diferentes pode: um registro por vínculo, cada um com seu `id_envolvido` | `mustBe: 0` |
-| `cpf` deve conter 11 dígitos; `matricula` é exigida para `docente`/`TAE`/`estudante` e tem de vir vazia para `externo` | `mustBe: 0` |
+| `cpf` deve conter 11 dígitos, sem pontos nem traço | `mustBe: 0` |
+| `matricula` é exigida para `docente`/`TAE`/`estudante` | `mustBe: 0` |
+| `matricula` tem de vir vazia para `externo` | `mustBe: 0` |
 | `data_saida` e `data_ultima_situacao` têm de ser posteriores a `data_ingresso`; envolvido `Ativo` não pode ter `data_saida` e `Inativo` precisa ter | `mustBe: 0` |
 | A participação precisa ter estado ativa por pelo menos um dia no **ano de referência** — `data_ingresso` não pode ser posterior a 31/12 e `data_saida`, quando informada, não pode ser anterior a 01/01 | `mustBe: 0` |
 | Não pode existir pessoa envolvida sem a ação correspondente em `acoes_extensao` | `mustBe: 0` |
@@ -333,6 +339,7 @@ Três consequências:
 | `1.0.2` | 2026-11-06 | Descrições das regras `quality` reescritas para dizer exatamente o que cada uma confere. As regras não mudaram. | Não |
 | `1.0.3` | 2026-11-24 | `area_tematica_cnpq` e `subeixo_tecnologico` passam a ser opcionais; `subeixo_tecnologico` sai da regra de textos obrigatórios. Quando informados, continuam conferidos contra os espelhos da PNP. | Não — só flexibiliza. |
 | `1.0.4` | 2026-12-02 | `pessoas_envolvidas_acoes_extensao`: a duplicidade passa a ser por `cpf`, ação **e `categoria`** — o mesmo CPF pode aparecer na mesma ação com categorias diferentes. | Não — só flexibiliza. |
+| `1.0.5` | 2026-12-23 | Regras `quality` que juntavam várias conferências foram divididas em uma por conferência, com mensagem própria; o que reprova não mudou. | Não |
 
 > ℹ️ **Uma linha só — e é esse o problema.** `info.version` está em `1.0.0` desde o início, mas o contrato mudou depois: `campus_vinculado` virou `estrutura`, `municipios_atendidos` trocou de string para `array` de `bigint`, `area_tematica_cnpq`/`subeixo_tecnologico` perderam o nome e viraram `{codigo}`, e `projeto_extensao_sustentavel` foi acrescentado. Para quem já integrava, as três primeiras são **breaking** — e nenhuma bumpou a versão. A tabela tem uma linha porque o contrato nunca versionou essas mudanças, não porque elas não aconteceram. Esta página foi corrigida em 2026-07-16 para reacompanhar o contrato.
 
@@ -343,7 +350,7 @@ dataContractSpecification: "1.2.0"
 id: "acoes_extensao"
 info:
   title: "Ações de Extensão"
-  version: "1.0.4"
+  version: "1.0.5"
   status: "active"
   description: >
     Este contrato de dados descreve a estrutura das informações relativas às ações de extensão,
@@ -401,14 +408,19 @@ models:
       disabled: false
     quality:
       - type: sql
-        description: "Textos obrigatórios não podem ser vazios."
+        description: "Toda ação de extensão deve informar o título."
         query: >
           SELECT COUNT(*) FROM acoes_extensao
           WHERE NULLIF(TRIM(titulo_acao), '') IS NULL
-             OR NULLIF(TRIM(estrutura), '') IS NULL
         mustBe: 0
       - type: sql
-        description: "O programa, quando informado, deve ser maior que zero."
+        description: "Toda ação de extensão deve informar o código da estrutura."
+        query: >
+          SELECT COUNT(*) FROM acoes_extensao
+          WHERE NULLIF(TRIM(estrutura), '') IS NULL
+        mustBe: 0
+      - type: sql
+        description: "O ID do programa, quando informado, deve ser um número maior que zero. Se a ação não tiver programa, deixe em branco."
         query: >
           SELECT COUNT(*) FROM acoes_extensao
           WHERE programa <= 0
@@ -436,15 +448,23 @@ models:
              OR (populacao_vulneravel = FALSE AND len(coalesce(tipo_vulnerabilidade, [])) > 0)
         mustBe: 0
       - type: sql
-        description: "Ações com entidade financiadora devem ter contrapartida financeira externa maior que zero."
+        description: "A contrapartida financeira institucional não pode ser negativa."
         query: >
           SELECT COUNT(*) FROM acoes_extensao
           WHERE contrapartida_financeira_institucional < 0
-          OR contrapartida_financeira_externa < 0
-          OR (
-              contrapartida_financeira_externa > 0
-              AND NULLIF(TRIM(entidade_financiadora), '') IS NULL
-            )
+        mustBe: 0
+      - type: sql
+        description: "A contrapartida financeira externa não pode ser negativa."
+        query: >
+          SELECT COUNT(*) FROM acoes_extensao
+          WHERE contrapartida_financeira_externa < 0
+        mustBe: 0
+      - type: sql
+        description: "Ações com contrapartida financeira externa maior que zero devem informar a entidade financiadora."
+        query: >
+          SELECT COUNT(*) FROM acoes_extensao
+          WHERE contrapartida_financeira_externa > 0
+            AND NULLIF(TRIM(entidade_financiadora), '') IS NULL
         mustBe: 0
       - type: sql
         description: "A ação de extensão deve ter sido executada por pelo menos um dia no ano de referência."
@@ -647,11 +667,16 @@ models:
           ) duplicados
         mustBe: 0
       - type: sql
-        description: "CPF deve conter 11 dígitos e textos obrigatórios não podem ser vazios."
+        description: "O CPF da pessoa atendida deve ter 11 dígitos, sem pontos nem traço."
         query: >
           SELECT COUNT(*) FROM pessoas_atendidas_acoes_extensao
           WHERE NOT regexp_full_match(cpf, '[0-9]{11}')
-             OR NULLIF(TRIM(nome), '') IS NULL
+        mustBe: 0
+      - type: sql
+        description: "Toda pessoa atendida deve ter o nome informado."
+        query: >
+          SELECT COUNT(*) FROM pessoas_atendidas_acoes_extensao
+          WHERE NULLIF(TRIM(nome), '') IS NULL
         mustBe: 0
       - type: sql
         description: "Não pode existir pessoa atendida sem ação correspondente."
@@ -713,13 +738,24 @@ models:
           ) duplicados
         mustBe: 0
       - type: sql
-        description: "CPF deve conter 11 dígitos e matrícula é exigida apenas para participantes internos."
+        description: "O CPF da pessoa envolvida deve ter 11 dígitos, sem pontos nem traço."
         query: >
           SELECT COUNT(*) FROM pessoas_envolvidas_acoes_extensao
           WHERE NOT regexp_full_match(cpf, '[0-9]{11}')
-             OR (categoria IN ('docente', 'TAE', 'estudante')
-                 AND NULLIF(TRIM(matricula), '') IS NULL)
-             OR (categoria = 'externo' AND NULLIF(TRIM(matricula), '') IS NOT NULL)
+        mustBe: 0
+      - type: sql
+        description: "Docentes, TAE e estudantes devem informar a matrícula."
+        query: >
+          SELECT COUNT(*) FROM pessoas_envolvidas_acoes_extensao
+          WHERE categoria IN ('docente', 'TAE', 'estudante')
+            AND NULLIF(TRIM(matricula), '') IS NULL
+        mustBe: 0
+      - type: sql
+        description: "Participantes externos devem deixar a matrícula em branco."
+        query: >
+          SELECT COUNT(*) FROM pessoas_envolvidas_acoes_extensao
+          WHERE categoria = 'externo'
+            AND NULLIF(TRIM(matricula), '') IS NOT NULL
         mustBe: 0
       - type: sql
         description: "A data de saída e a data da última situação não podem ser anteriores à data de ingresso. Envolvidos Ativos não podem ter data de saída, e envolvidos Inativos devem ter."

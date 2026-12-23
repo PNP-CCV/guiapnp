@@ -10,7 +10,7 @@ toc: true
 
 > **Para quem é:** 🔌 integradores externos · 👔 gestores · 🛠️ desenvolvedores
 
-**Slug:** `ativos_pesquisa` · **Versão:** `1.1.1` · **Owner:** SETEC
+**Slug:** `ativos_pesquisa` · **Versão:** `1.1.2` · **Owner:** SETEC
 **Status:** `active` · **Spec:** `dataContractSpecification: "1.2.0"`
 **Área Temática:** Pesquisa e Inovação
 
@@ -130,6 +130,7 @@ São condicionalidades que o schema sozinho não expressa — a principal delas 
 | `1.0.0` | 2026-08-13 | Versão inicial documentada nesta data. | — |
 | `1.1.0` | 2026-10-02 | Pedidos em análise exigem concessão e validade vazias e indicação de transferência igual a `false`. | Sim — registros que violem as novas regras são reprovados no teste de qualidade. |
 | `1.1.1` | 2026-10-29 | Removida a regra que exigia `ativo_pesq_transferido = false` em pedidos em análise — a LPI permite licenciar e ceder pedido de patente (arts. 58 e 61), e a regra induzia a zerar transferências reais, subnotificando o PIPROTR. | Não — só afrouxa a validação. |
+| `1.1.2` | 2026-12-23 | Mensagem da regra de `estrutura` reescrita; a consulta não mudou. | Não |
 
 ## YAML completo
 
@@ -138,7 +139,7 @@ dataContractSpecification: "1.2.0"
 id: "ativos_pesquisa"
 info:
   title: "Ativos de Pesquisa"
-  version: "1.1.1"
+  version: "1.1.2"
   status: "active"
   description: >
     Este contrato descreve o modelo de dados dos ativos de propriedade intelectual
@@ -241,7 +242,7 @@ models:
           WHERE validade_ativo_pesq <= 0
         mustBe: 0
       - type: sql
-        description: "A estrutura deve ser preenchida com um valor não vazio."
+        description: "Todo ativo de pesquisa deve informar o código da estrutura."
         query: >
           SELECT COUNT(*) FROM ativos_pesquisa
           WHERE NULLIF(TRIM(estrutura), '') IS NULL

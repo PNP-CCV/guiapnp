@@ -11,7 +11,7 @@ toc: true
 
 > **Para quem é:** 🔌 integradores externos · 👔 gestores · 🛠️ desenvolvedores
 
-**Slug:** `projetos_de_ensino` · **Versão:** `2.0.1` · **Owner:** SETEC
+**Slug:** `projetos_de_ensino` · **Versão:** `2.0.2` · **Owner:** SETEC
 **Status:** `active` · **Spec:** `dataContractSpecification: "1.2.0"`
 **Área Temática:** Ensino (Apoio a Sustentabilidade)
 
@@ -88,7 +88,9 @@ Além do schema (colunas obrigatórias, tipos, `enum` e rejeição de colunas ex
 
 | Regra | Espera |
 |---|---|
-| `titulo_projeto`, `estrutura` e `nome_coordenador` não podem ser texto vazio | `mustBe: 0` |
+| `titulo_projeto` não pode ser texto vazio | `mustBe: 0` |
+| `estrutura` não pode ser texto vazio | `mustBe: 0` |
+| `nome_coordenador` não pode ser texto vazio | `mustBe: 0` |
 | `data_termino` não pode anteceder `data_inicio`, e projeto `Finalizado`/`Cancelado` precisa de `data_termino` | `mustBe: 0` |
 | O projeto precisa ter estado ativo por pelo menos um dia no **ano de referência** — `data_inicio` não pode ser posterior a 31/12 e `data_termino`, quando informada, não pode ser anterior a 01/01 | `mustBe: 0` |
 | As contrapartidas não podem ser negativas; contrapartida externa maior que zero exige entidade financiadora externa, e entidade financiadora externa exige contrapartida externa maior que zero | `mustBe: 0` |
@@ -135,6 +137,7 @@ Além do schema (colunas obrigatórias, tipos, `enum` e rejeição de colunas ex
 | `1.0.0` | 2026-07-16 | Versão inicial documentada nesta data. | — |
 | `2.0.0` | 2026-09-01 | `orcamento_projeto` virou o par `contrapartida_financeira_institucional`/`contrapartida_financeira_externa`; `data_termino` deixou de ser obrigatória; regras `quality` acrescentadas. | **sim** |
 | `2.0.1` | 2026-11-06 | Descrições das regras `quality` reescritas para dizer o que cada uma confere; as consultas não mudaram. | não |
+| `2.0.2` | 2026-12-23 | Regras `quality` que juntavam várias conferências foram divididas em uma por conferência, com mensagem própria; o que reprova não mudou. | não |
 
 ## Contrato de Dados - Formato YAML
 
@@ -144,7 +147,7 @@ dataContractSpecification: "1.2.0"
 id: "projetos_de_ensino"
 info:
   title: "Projetos de Ensino"
-  version: "2.0.1"
+  version: "2.0.2"
   status: "active"
   description: >
     Este contrato descreve a estrutura de dados dos projetos de ensino conduzidos na instituição,
@@ -167,12 +170,22 @@ models:
       disabled: false
     quality:
       - type: sql
-        description: "Textos obrigatórios não podem ser vazios."
+        description: "O título do projeto não pode ser vazio."
         query: >
           SELECT COUNT(*) FROM projetos_ensino
           WHERE NULLIF(TRIM(titulo_projeto), '') IS NULL
-             OR NULLIF(TRIM(estrutura), '') IS NULL
-             OR NULLIF(TRIM(nome_coordenador), '') IS NULL
+        mustBe: 0
+      - type: sql
+        description: "O código da estrutura não pode ser vazio."
+        query: >
+          SELECT COUNT(*) FROM projetos_ensino
+          WHERE NULLIF(TRIM(estrutura), '') IS NULL
+        mustBe: 0
+      - type: sql
+        description: "O nome do coordenador não pode ser vazio."
+        query: >
+          SELECT COUNT(*) FROM projetos_ensino
+          WHERE NULLIF(TRIM(nome_coordenador), '') IS NULL
         mustBe: 0
       - type: sql
         description: "A data de término não pode ser anterior à de início, e projetos Finalizados ou Cancelados devem ter data de término."

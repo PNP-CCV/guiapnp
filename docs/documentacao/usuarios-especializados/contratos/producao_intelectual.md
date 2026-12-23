@@ -11,7 +11,7 @@ toc: true
 
 > **Para quem é:** 🔌 integradores externos · 👔 gestores · 🛠️ desenvolvedores
 
-**Slug:** `producao_intelectual` · **Versão:** `1.0.0` · **Owner:** SETEC
+**Slug:** `producao_intelectual` · **Versão:** `1.0.1` · **Owner:** SETEC
 
 **Status:** `active` · **Spec:** `dataContractSpecification: "1.2.0"`
 
@@ -136,6 +136,7 @@ A conferência é do par `(cpf, matricula)`, não dos dois campos soltos — con
 | `1.0.0` | 2025-09-02 | Versão inicial documentada nesta data. | — |
 | `1.0.0` | 2026-09-01 | Modelo `participantes_producao_intelectual` absorvido por `producao_intelectual` (`cpf_autoria`, `categoria_autoria`, `matricula_autoria`); regras `quality` acrescentadas. `info.version` não foi bumpada. | **sim** |
 | `1.0.0` | 2026-09-02 | Campos de autoria renomeados para `cpf`, `categoria` e `matricula`; validação do par `[cpf, matricula]` passou a usar o cadastro de servidores. `info.version` não foi bumpada. | **sim** |
+| `1.0.1` | 2026-12-23 | Mensagem da regra de `titulo_producao` reescrita; a consulta não mudou. | não |
 
 ## Contrato de Dados - Formato YAML
 
@@ -144,7 +145,7 @@ dataContractSpecification: "1.2.0"
 id: "producao_intelectual"
 info:
   title: "Produção Intelectual"
-  version: "1.0.0"
+  version: "1.0.1"
   status: "active"
   description: >
     Contrato de dados para registrar as produções intelectuais acadêmicas e técnicas realizadas
@@ -167,7 +168,7 @@ models:
       disabled: false
     quality:
       - type: sql
-        description: "Textos obrigatórios não podem ser vazios."
+        description: "O título da produção não pode ser vazio."
         query: >
           SELECT COUNT(*) FROM producao_intelectual
           WHERE NULLIF(TRIM(titulo_producao), '') IS NULL

@@ -11,7 +11,7 @@ toc: true
 
 > **Para quem é:** 🔌 integradores externos · 👔 gestores · 🛠️ desenvolvedores
 
-**Slug:** `projetos_de_pesquisa` · **Versão:** `2.0.3` · **Owner:** SETEC
+**Slug:** `projetos_de_pesquisa` · **Versão:** `2.0.4` · **Owner:** SETEC
 
 **Status:** `active` · **Spec:** `dataContractSpecification: "1.2.0"`
 
@@ -68,7 +68,9 @@ Além do schema (colunas obrigatórias, tipos e rejeição de colunas extras via
 
 | Regra | Espera |
 |---|---|
-| `titulo_projeto`, `estrutura` e `area_tematica_cnpq` não podem ser texto vazio | `mustBe: 0` |
+| `titulo_projeto` não pode ser texto vazio | `mustBe: 0` |
+| `estrutura` não pode ser texto vazio | `mustBe: 0` |
+| `area_tematica_cnpq` não pode ser texto vazio | `mustBe: 0` |
 | `data_termino` não pode anteceder `data_inicio`, e projeto `Finalizado`/`Cancelado` precisa de `data_termino` | `mustBe: 0` |
 | O projeto precisa ter estado ativo por pelo menos um dia no **ano de referência** — `data_inicio` não pode ser posterior a 31/12 e `data_termino`, quando informada, não pode ser anterior a 01/01 | `mustBe: 0` |
 | As contrapartidas não podem ser negativas; contrapartida externa maior que zero exige entidade financiadora externa, e entidade financiadora externa exige contrapartida externa maior que zero | `mustBe: 0` |
@@ -204,6 +206,7 @@ O Coletor **confere esses valores contra os espelhos locais da PNP** antes de gr
 | `2.0.1` | 2026-10-27 | `pessoas_envolvidas_projeto_pesquisa` passa a exigir participação ativa em pelo menos um dia do ano de referência (`data_ingresso` até 31/12 e `data_saida` vazia ou a partir de 01/01). | Sim — participações fora do ano de referência são reprovadas no teste de qualidade. |
 | `2.0.2` | 2026-11-06 | Descrições das regras `quality` reescritas para dizer o que cada uma confere; as consultas não mudaram. | não |
 | `2.0.3` | 2026-12-02 | `pessoas_envolvidas_projeto_pesquisa`: a duplicidade passa a ser por `cpf`, projeto **e `categoria`** — o mesmo CPF pode aparecer no mesmo projeto com categorias diferentes. | não — só flexibiliza |
+| `2.0.4` | 2026-12-23 | Regras `quality` que juntavam várias conferências foram divididas em uma por conferência, com mensagem própria; o que reprova não mudou. | não |
 
 > ℹ️ **Uma linha só — e é esse o problema.** `info.version` está em `1.0.0` desde o início, mas o contrato mudou depois: `campus_vinculado` virou `estrutura`, `produto_final` virou `produto`, `area_tematica_cnpq` passou a `{codigo}`, e `projeto_pesquisa_sustentavel` foi acrescentado. As três primeiras são **breaking** para quem já integrava, e nenhuma bumpou a versão. Esta página foi corrigida em 2026-07-16 para reacompanhar o contrato.
 
@@ -215,7 +218,7 @@ dataContractSpecification: "1.2.0"
 id: "projetos_de_pesquisa"
 info:
   title: "Projetos de Pesquisa"
-  version: "2.0.3"
+  version: "2.0.4"
   status: "active"
   description: >
     Este contrato descreve a estrutura de dados dos projetos de pesquisa conduzidos na instituição,
@@ -238,12 +241,22 @@ models:
       disabled: false
     quality:
       - type: sql
-        description: "Textos obrigatórios não podem ser vazios."
+        description: "O título do projeto não pode ser vazio."
         query: >
           SELECT COUNT(*) FROM projetos_pesquisa
           WHERE NULLIF(TRIM(titulo_projeto), '') IS NULL
-             OR NULLIF(TRIM(estrutura), '') IS NULL
-             OR NULLIF(TRIM(area_tematica_cnpq), '') IS NULL
+        mustBe: 0
+      - type: sql
+        description: "O código da estrutura não pode ser vazio."
+        query: >
+          SELECT COUNT(*) FROM projetos_pesquisa
+          WHERE NULLIF(TRIM(estrutura), '') IS NULL
+        mustBe: 0
+      - type: sql
+        description: "A área temática CNPq não pode ser vazia."
+        query: >
+          SELECT COUNT(*) FROM projetos_pesquisa
+          WHERE NULLIF(TRIM(area_tematica_cnpq), '') IS NULL
         mustBe: 0
       - type: sql
         description: "A data de término não pode ser anterior à de início, e projetos Finalizados ou Cancelados devem ter data de término."
